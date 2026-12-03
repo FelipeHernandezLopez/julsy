@@ -126,6 +126,16 @@ table.t td,table.t th{padding:8px 4px;border-bottom:1px solid var(--line);text-a
 table.t th{color:var(--mu);font-weight:700;font-size:11.5px}
 table.t td:first-child,table.t th:first-child{text-align:left}
 .gain{color:var(--ok);font-weight:800}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+.day{border:none;background:var(--c2);border-radius:10px;padding:7px 0 6px;text-align:center;font-size:10px;font-weight:700;position:relative;color:var(--tx);font-family:inherit;cursor:pointer}
+.day small{display:block;font-size:9px;color:var(--mu);font-weight:600;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day.rest{opacity:.45}
+.day.today{outline:1.5px solid var(--bl2)}
+.day.ok{background:var(--okBg)}
+.day.ok::after{content:"";position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--ok)}
+.pchip{border:1px solid var(--line);background:var(--c1);border-radius:10px;width:36px;padding:7px 0;font-size:13px;font-weight:800;color:var(--tx);font-family:inherit}
+.pchip.on{background:var(--bl);color:#fff;border-color:transparent}
+details>summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
@@ -364,9 +374,9 @@ function renderHoy() {
   const g = Math.round(protOf(ds)), ex = S.extra[ds];
   h += '<div class="zone">TU DÍA</div><div class="tiles">';
   h += '<button class="tile" onclick="weekModal(\'' + ds + '\')"><small>' + (info.wk0 ? "Pruebas" : "Esta semana") + "</small><b>" + (info.wk0 ? testsDone(0).length + " de 2" : info.wp ? info.wp.real.length + " de " + info.wp.keys.length : "—") + "</b></button>";
-  h += '<button class="tile" onclick="protModal(\'' + ds + '\')"><small>Proteína</small><b>' + g + " / " + PROT + " g" + (g >= PROT ? " ✓" : "") + "</b></button>";
   h += '<button class="tile" onclick="extraModal(\'' + ds + '\')"><small>Tenis / MMA</small><b>' + (ex ? "✓ " + (ex === "tenis" ? "Tenis" : "MMA") : "Anotar") + "</b></button>";
-  h += '<button class="tile" onclick="kcalModal()"><small>Comida del día</small><b>' + KCAL.toLocaleString("es-CO") + " kcal</b></button></div>";
+  h += '<button class="tile" style="grid-column:1/-1" onclick="kcalModal()"><small>Comida del día · para subir a ' + GOAL_KG + " kg</small><b>" + KCAL.toLocaleString("es-CO") + " kcal · " + PROT + " g de proteína</b></button></div>";
+  h += '<div style="height:8px"></div>' + protHTML(ds);
   $("p-hoy").innerHTML = h; hdr();
 }
 function go(n) { viewDate = addD(viewDate, n); renderHoy(); $("p-hoy").scrollTop = 0; }
@@ -454,13 +464,67 @@ function kcalModal() { openModal("Comida para subir", '<p style="color:var(--mu2
 
 // PROTEÍNA
 function protOf(ds) { const p = S.prot[ds] || {}; return FOOD.reduce(function (s, f) { return s + (p[f[0]] || 0) * f[3]; }, 0); }
-function protBody(ds) {
-  const g = Math.round(protOf(ds)), p = S.prot[ds] || {}, pct = Math.min(100, Math.round(g / PROT * 100));
-  return '<div class="row sp"><b style="font-size:22px">' + g + " / " + PROT + ' g</b><span class="sm mu">' + (g >= PROT ? "¡Meta cumplida! 💙" : "te faltan " + (PROT - g) + " g") + '</span></div><div class="bar"><i style="width:' + pct + '%"></i></div><div class="list" style="margin-top:10px">' +
-    FOOD.map(function (f) { const n = p[f[0]] || 0; return '<div class="food"><div class="t">' + f[1] + "<small>" + f[2] + " = " + f[3] + ' g</small></div><div class="cnt"><button onclick="food(\'' + ds + "','" + f[0] + "',-1)\">−</button><b>" + (n % 1 ? (Math.floor(n) || "") + "½" : n) + '</b><button onclick="food(\'' + ds + "','" + f[0] + "',0.5)\">½</button><button onclick=\"food('" + ds + "','" + f[0] + "',1)\">+</button></div></div>"; }).join("") + "</div>";
+// ═══ PROTEÍNA · igual que la app de Felipe: en Hoy, con dibujos y − / +½ / + ═══
+const FICO = {
+  huevo: '<path d="M5 13l3-2 2.5 2.5L13 11l2.5 2.5L19 11v3a7 7 0 0 1-14 0z"/><circle cx="12" cy="7.5" r="3.3"/><circle cx="13.2" cy="7" r=".6" fill="currentColor"/><path d="M15.2 7.6l1.6.5-1.6.5"/>',
+  pollo: '<circle cx="15.5" cy="7" r="2.4"/><path d="M14.6 4.6q1-1.8 2 0M17.8 7l1.6.6-1.6.6"/><path d="M13.2 8.6Q6 7 5 12q-1 6 6 7.5 7 .5 7-6 0-2.5-1.6-4.6"/><path d="M5.4 11L3.5 7.5l3.6 2M10.5 19.5V22M13.5 19.5V22"/>',
+  muslo: '<ellipse cx="14.5" cy="8.5" rx="5.2" ry="4" transform="rotate(-45 14.5 8.5)"/><path d="M11 12l-4.5 4.5"/><circle cx="5.2" cy="16" r="1.3"/><circle cx="7.4" cy="18.4" r="1.3"/>',
+  atun: '<rect x="3" y="7" width="18" height="10" rx="2.5"/><path d="M6.5 12q3-3 7 0-4 3-7 0zM13.5 12l3-2v4z"/>',
+  res: '<path d="M8 8h8v6.5a4 4 0 0 1-8 0z"/><path d="M8 8.5Q4.5 8.5 4.5 5M16 8.5q3.5 0 3.5-3.5M8 10.5l-3 1M16 10.5l3 1"/><ellipse cx="12" cy="15.5" rx="3" ry="2"/><circle cx="10" cy="11" r=".6" fill="currentColor"/><circle cx="14" cy="11" r=".6" fill="currentColor"/>',
+  pavo: '<path d="M4 15a8 8 0 0 1 16 0M7 15a5 5 0 0 1 10 0"/><circle cx="12" cy="15.5" r="3.2"/><circle cx="12" cy="10.6" r="1.6"/><path d="M10.5 18.5V21M13.5 18.5V21"/>',
+  pescado: '<path d="M3 12q5.5-6.5 12 0-6.5 6.5-12 0zM15 12l5-4v8z"/><circle cx="7" cy="11.4" r=".6" fill="currentColor"/>',
+  whey: '<rect x="9" y="3" width="6" height="3" rx=".8"/><path d="M8 6h8l-1 3v10a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2V9z"/><path d="M9 12.5h6"/>',
+  griego: '<path d="M4 11h16a8 8 0 0 1-16 0zM15 11l3.5-6"/>',
+  gouda: '<path d="M3 16l17-7v8H3z"/><circle cx="9" cy="14.5" r="1"/><circle cx="14.5" cy="13.5" r="1.2"/>',
+  leche: '<path d="M7 4h10l-1.6 16H8.6z"/><path d="M7.5 9h9"/>',
+  lentejas: '<ellipse cx="9" cy="12" rx="3.3" ry="5" transform="rotate(-25 9 12)"/><ellipse cx="15.5" cy="12.5" rx="3.3" ry="5" transform="rotate(20 15.5 12.5)"/>',
+  jamon: '<path d="M4 13.5C4 8 10 5 15.5 6.5S21 13 18.5 16.5 9 20 6 18 4 15 4 13.5z"/><circle cx="15" cy="10.5" r="1.6"/>'
+};
+FICO.queso = FICO.gouda; FICO.yogur = FICO.griego; FICO.frijoles = FICO.lentejas; FICO.kumis = FICO.leche; FICO.polvo = FICO.whey;
+function ficon(id) { const p = FICO[id]; return p ? '<span style="width:34px;height:34px;border-radius:50%;background:var(--c2);display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="var(--bl2)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + p + "</svg></span>" : ""; }
+function fq(n) { n = +n || 0; const w = Math.floor(n), h = n - w >= 0.5; return w ? w + (h ? "½" : "") : (h ? "½" : "0"); }
+let _protOpen = null;
+// para cerrar lo que falta: pollo, atún, scoop y huevos, en ese orden
+function protGap(left) {
+  const opts = [[45, function (n) { return n * 150 + " g de pollo"; }], [26, function (n) { return n + (n > 1 ? " latas" : " lata") + " de atún"; }], [24, function (n) { return n + (n > 1 ? " scoops" : " scoop") + " de proteína"; }], [6, function (n) { return n + (n > 1 ? " huevos" : " huevo"); }]];
+  const out = []; let r = left;
+  opts.forEach(function (o) { if (r <= 4) return; let n = o[0] >= 20 ? Math.min(2, Math.floor(r / o[0])) : Math.ceil(r / o[0]); if (n > 0) { out.push(o[1](n)); r -= n * o[0]; } });
+  return out.join(" + ");
 }
-function protModal(ds) { openModal("Proteína de hoy", protBody(ds)); }
-function food(ds, k, n) { S.prot[ds] = S.prot[ds] || {}; const c = S.prot[ds][k] || 0; if (n === -1 && c % 1) n = -0.5; S.prot[ds][k] = Math.max(0, c + n); touch(); keepScroll(renderHoy); const mb = $("mbody"), y = mb.scrollTop; mb.innerHTML = protBody(ds); mb.scrollTop = y; }
+function protHTML(ds) {
+  const p = S.prot[ds] || {}, g = Math.round(protOf(ds)), pct = Math.min(100, Math.round(g / PROT * 100));
+  const chosen = FOOD.filter(function (f) { return p[f[0]]; });
+  let h = '<div class="card" style="padding:12px 14px"><div class="row sp"><b>Proteína de hoy</b><span><b style="color:var(--bl2);font-size:26px;font-weight:800">' + g + '</b><span class="sm mu"> / ' + PROT + " g</span></span></div>" +
+    '<div style="height:8px;border-radius:4px;background:var(--c2);margin:8px 0;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:var(--bl)"></div></div>' +
+    '<p class="sm" style="margin-bottom:8px;color:' + (g >= PROT ? "var(--ok)" : "var(--mu2)") + '">' + (g >= PROT ? "✓ Meta cumplida" : "Te faltan " + (PROT - g) + " g · por ejemplo: " + protGap(PROT - g)) + "</p>" +
+    (chosen.length ? '<div class="sm" style="margin-bottom:8px;color:var(--mu2)">Hoy: ' + chosen.map(function (f) { return '<b style="color:var(--tx)">' + fq(p[f[0]]) + "×</b> " + f[1].toLowerCase(); }).join(" · ") + "</div>" : "") +
+    "<details" + (_protOpen === ds || !chosen.length ? " open" : "") + ' ontoggle="_protOpen=this.open?\'' + ds + '\':null"><summary class="sm" style="cursor:pointer;color:var(--bl2);font-weight:700;padding:4px 0 8px;list-style:none">Agregar alimentos ▾</summary>';
+  FOOD.forEach(function (f) {
+    const c = p[f[0]] || 0;
+    h += '<div class="row sp" style="padding:7px 0;border-top:1px solid var(--line);gap:8px"><div class="row" style="gap:10px;min-width:0">' + ficon(f[0]) + '<div style="min-width:0"><div style="font-size:14px;font-weight:700">' + f[1] + '</div><div class="sm mu">' + f[2] + ' = <b style="color:var(--tx)">' + f[3] + " g</b> de proteína</div></div></div>" +
+      '<div class="row" style="gap:6px;flex-shrink:0"><button class="pchip" onclick="food(\'' + ds + "','" + f[0] + '\',-1)">−</button><b style="min-width:22px;text-align:center;color:' + (c ? "var(--bl2)" : "var(--mu)") + '">' + fq(c) + '</b><button class="pchip" onclick="food(\'' + ds + "','" + f[0] + '\',0.5)">+½</button><button class="pchip' + (c ? " on" : "") + '" onclick="food(\'' + ds + "','" + f[0] + '\',1)">+</button></div></div>';
+  });
+  return h + "</details>" + (g ? '<button class="pchip" style="width:auto;padding:7px 12px;margin-top:10px;color:var(--red)" onclick="clearProt(\'' + ds + '\')">✕ Borrar el día</button>' : "") + "</div>";
+}
+function food(ds, k, n) {
+  const y = $("p-hoy").scrollTop; S.prot[ds] = S.prot[ds] || {}; const c = S.prot[ds][k] || 0;
+  if (n === -1 && c % 1) n = -0.5;
+  const v = Math.max(0, Math.round((c + n) * 2) / 2); if (v) S.prot[ds][k] = v; else delete S.prot[ds][k];
+  _protOpen = ds; touch(); renderHoy(); $("p-hoy").scrollTop = y;
+}
+function clearProt(ds) { if (!confirm("¿Borrar toda la proteína anotada este día?")) return; const y = $("p-hoy").scrollTop; delete S.prot[ds]; _protOpen = ds; touch(); renderHoy(); $("p-hoy").scrollTop = y; toast("Proteína del día en cero"); }
+
+// ═══ PLAN · cada semana día por día, como la app de Felipe. Toca un día para abrirlo. ═══
+const DN = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const SHORT = { A: "Pierna", B: "Torso", D: "Pierna", E: "Torso", T1: "Prueba", T2: "Prueba" };
+function weekGrid(wp) {
+  const t = todayS();
+  return '<div class="days">' + wp.days.map(function (d, i) {
+    const k = d.key, got = S.done[d.ds];
+    return '<button class="day' + (!k ? " rest" : "") + (d.ds === t ? " today" : "") + (got ? " ok" : "") + '" onclick="goto(\'' + d.ds + '\')">' + DN[i] + "<small>" + (k ? SHORT[k] || k : "Libre") + "</small></button>";
+  }).join("") + "</div>";
+}
+function goto(ds) { viewDate = ds; show("hoy"); $("p-hoy").scrollTop = 0; }
 function tech(ex) { const E = EX[ex]; openModal(E.n, "<ol>" + E.c.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ol><a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:14px" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(E.n + " técnica correcta") + '" target="_blank" rel="noopener">▶ Ver videos en YouTube</a>'); }
 
 // PLAN
@@ -471,19 +535,10 @@ function renderPlan() {
   for (let w = 0; w < WEEKS; w++) {
     const wi = weekInfo(w), ws = addD(S.start, w * 7), wp = weekPlan(w), cur = todayS() >= ws && todayS() < addD(ws, 7);
     if (w % 4 === 0) h += '<div class="phase">' + wi.ph + " · " + PHASES[wi.ph - 1][0] + "<small>" + PHASES[wi.ph - 1][1] + "</small></div>";
-    h += '<div class="wk' + (cur ? " cur" : "") + '"><div class="row sp"><b>Semana ' + (w + 1) + (wi.test ? " · prueba" : "") + '</b><span class="sm mu">' + fdate(ws) + " – " + fdate(addD(ws, 6)) + '</span></div><div class="keys">' + wp.keys.map(function (k) { const y = wp.real.indexOf(k) >= 0; return '<span class="key' + (y ? " y" : "") + '">' + (y ? "✓ " : "") + (TESTS[k] ? TESTS[k].n.replace("Prueba de ", "Prueba ") : KEYS[k].n.split(" · ")[0]) + "</span>"; }).join("") + "</div>" + (cur ? weekDays(wp) : "") + "</div>";
+    h += '<div class="wk' + (cur ? " cur" : "") + '"><div class="row sp"><b>Semana ' + (w + 1) + (wi.test ? " · prueba" : "") + '</b><span class="sm mu">' + fdate(ws) + " – " + fdate(addD(ws, 6)) + '</span></div>' + weekGrid(wp) + "</div>";
   }
   $("p-plan").innerHTML = h;
-}
-
-// la semana actual, día por día (toca un día para abrirlo en Hoy)
-function weekDays(wp) {
-  const t = todayS();
-  return '<div style="margin-top:8px">' + wp.days.map(function (d) {
-    const k = d.key, got = S.done[d.ds], nm = k ? (TESTS[k] ? (S.start && d.ds < S.start || !posOf(d.ds) || !posOf(d.ds).test ? "Pruebas" : TESTS[k].n) : KEYS[k] ? KEYS[k].n : k) : d.ds < t ? "—" : "Descanso";
-    const ex = S.extra[d.ds] ? (S.extra[d.ds] === "tenis" ? " · 🎾" : " · 🥊") : "";
-    return '<div class="li" style="cursor:pointer' + (d.ds === t ? ";font-weight:800;color:var(--bl2)" : "") + '" onclick="viewDate=\'' + d.ds + '\';show(\'hoy\')"><span>' + DF[dow(d.ds)].slice(0, 3) + " " + pd(d.ds).getDate() + (d.ds === t ? " · hoy" : "") + "</span><b>" + (got ? "✓ " : "") + esc(nm) + ex + "</b></div>";
-  }).join("") + "</div>";
+  const c = document.querySelector("#p-plan .wk.cur"); if (c) c.scrollIntoView({ block: "center" });
 }
 
 // PROGRESO
