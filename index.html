@@ -156,7 +156,9 @@ table.t td:first-child,table.t th:first-child{text-align:left}
 //  Además: tenis y jiu-jitsu (una vez cada uno) como cardio. Sin reloj.
 //  Semana 0 = pruebas de 5RM (sus marcas eran de palabra). Luego 16 semanas en 4 fases.
 // ═══════════════════════════════════════════
-const LS = "julsy_v1";
+// ?ver=1 : modo solo ver (para Felipe). Lee la hoja de Julián pero nunca escribe en ella.
+const RO = (function () { try { return new URL(location.href).searchParams.get("ver") === "1"; } catch (e) { return false; } })();
+const LS = RO ? "julsy_ver" : "julsy_v1";
 const WEEKS = 16;
 const DF = ["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
 const MN = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
@@ -519,11 +521,11 @@ function connParts() { const raw = normConn(S.conn); if (!raw) return null; try 
 let _pt = null;
 function schedPush() { clearTimeout(_pt); _pt = setTimeout(push, 2500); }
 function stateOut() { const o = JSON.parse(JSON.stringify(S)); delete o.conn; delete o.pushed; return o; }
-async function push() { const c = connParts(); if (!c) return; try { const r = await fetch(c.url, { method: "POST", body: JSON.stringify({ k: c.k, a: "save", state: stateOut() }) }).then(function (x) { return x.json(); }); if (r && r.ok) { S.pushed = String(Date.now()); save(); } } catch (e) {} }
+async function push() { const c = connParts(); if (!c || RO) return; try { const r = await fetch(c.url, { method: "POST", body: JSON.stringify({ k: c.k, a: "save", state: stateOut() }) }).then(function (x) { return x.json(); }); if (r && r.ok) { S.pushed = String(Date.now()); save(); } } catch (e) {} }
 async function pull() {
   const c = connParts(); if (!c) return;
   try { const r = await fetch(c.url + "?a=data&k=" + encodeURIComponent(c.k)).then(function (x) { return x.json(); });
-    if (r && r.ok && r.state && (r.state.at || 0) > (S.at || 0)) { const keep = { conn: S.conn, pushed: S.pushed }; S = Object.assign({}, DEF, r.state, keep); save(); _wk = {}; render(); }
+    if (r && r.ok && r.state && (RO || (r.state.at || 0) > (S.at || 0))) { const keep = { conn: S.conn, pushed: S.pushed }; S = Object.assign({}, DEF, r.state, keep); save(); _wk = {}; render(); }
     else if (r && r.ok && (S.at || 0) > ((r.state || {}).at || 0)) push(); } catch (e) {}
 }
 function saveConn() { S.conn = normConn($("conn").value); save(); keepConn(); toast(connParts() ? "Conectado · sincronizando" : "Código no válido"); pull().then(renderAj); }
@@ -536,6 +538,7 @@ function hdr() { const wi = posOf(todayS()); $("hr").innerHTML = !S.start ? "Sem
 (function () {
   try { const c = new URL(location.href).searchParams.get("c"); if (c && !S.conn) { S.conn = normConn(c); save(); } } catch (e) {}
   keepConn(); render();
+  if (RO) { S.guide = true; const b = document.createElement("div"); b.textContent = "Solo ver · nada se guarda en la hoja de Julián"; b.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:50;background:#B45309;color:#fff;font:700 12px Manrope,sans-serif;text-align:center;padding:4px"; document.body.appendChild(b); }
   setTimeout(function () { $("splash").classList.add("out"); }, 1200);
   if (!S.guide && !S.start) setTimeout(function () { openModal("Bienvenido a Julsy 💙", '<ol><li><b>Semana 0:</b> dos pruebas (pierna y torso) para saber tus marcas reales de 5 repeticiones.</li><li><b>Después:</b> 16 semanas, 4 sesiones de fuerza por semana con un final metabólico. La app te dice el peso de cada ejercicio principal.</li><li><b>En los demás ejercicios</b> anota los kilos y marca ✓ si completaste todo: la app te avisa cuándo subir.</li><li><b>Tenis y MMA</b> se anotan aparte, en "Tu día".</li><li><b>Come para subir:</b> ' + KCAL.toLocaleString("es-CO") + " kcal y " + PROT + ' g de proteína al día. Meta: 75 kg.</li></ol><button class="btn" style="margin-top:12px" onclick="S.guide=true;save();closeModal()">Empezar 💙</button>'); }, 1400);
   pull();
