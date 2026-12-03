@@ -471,9 +471,19 @@ function renderPlan() {
   for (let w = 0; w < WEEKS; w++) {
     const wi = weekInfo(w), ws = addD(S.start, w * 7), wp = weekPlan(w), cur = todayS() >= ws && todayS() < addD(ws, 7);
     if (w % 4 === 0) h += '<div class="phase">' + wi.ph + " · " + PHASES[wi.ph - 1][0] + "<small>" + PHASES[wi.ph - 1][1] + "</small></div>";
-    h += '<div class="wk' + (cur ? " cur" : "") + '"><div class="row sp"><b>Semana ' + (w + 1) + (wi.test ? " · prueba" : "") + '</b><span class="sm mu">' + fdate(ws) + " – " + fdate(addD(ws, 6)) + '</span></div><div class="keys">' + wp.keys.map(function (k) { const y = wp.real.indexOf(k) >= 0; return '<span class="key' + (y ? " y" : "") + '">' + (y ? "✓ " : "") + (TESTS[k] ? TESTS[k].n.replace("Prueba de ", "Prueba ") : KEYS[k].n.split(" · ")[0]) + "</span>"; }).join("") + "</div></div>";
+    h += '<div class="wk' + (cur ? " cur" : "") + '"><div class="row sp"><b>Semana ' + (w + 1) + (wi.test ? " · prueba" : "") + '</b><span class="sm mu">' + fdate(ws) + " – " + fdate(addD(ws, 6)) + '</span></div><div class="keys">' + wp.keys.map(function (k) { const y = wp.real.indexOf(k) >= 0; return '<span class="key' + (y ? " y" : "") + '">' + (y ? "✓ " : "") + (TESTS[k] ? TESTS[k].n.replace("Prueba de ", "Prueba ") : KEYS[k].n.split(" · ")[0]) + "</span>"; }).join("") + "</div>" + (cur ? weekDays(wp) : "") + "</div>";
   }
   $("p-plan").innerHTML = h;
+}
+
+// la semana actual, día por día (toca un día para abrirlo en Hoy)
+function weekDays(wp) {
+  const t = todayS();
+  return '<div style="margin-top:8px">' + wp.days.map(function (d) {
+    const k = d.key, got = S.done[d.ds], nm = k ? (TESTS[k] ? (S.start && d.ds < S.start || !posOf(d.ds) || !posOf(d.ds).test ? "Pruebas" : TESTS[k].n) : KEYS[k] ? KEYS[k].n : k) : d.ds < t ? "—" : "Descanso";
+    const ex = S.extra[d.ds] ? (S.extra[d.ds] === "tenis" ? " · 🎾" : " · 🥊") : "";
+    return '<div class="li" style="cursor:pointer' + (d.ds === t ? ";font-weight:800;color:var(--bl2)" : "") + '" onclick="viewDate=\'' + d.ds + '\';show(\'hoy\')"><span>' + DF[dow(d.ds)].slice(0, 3) + " " + pd(d.ds).getDate() + (d.ds === t ? " · hoy" : "") + "</span><b>" + (got ? "✓ " : "") + esc(nm) + ex + "</b></div>";
+  }).join("") + "</div>";
 }
 
 // PROGRESO
@@ -523,13 +533,27 @@ function schedPush() { clearTimeout(_pt); _pt = setTimeout(push, 2500); }
 function stateOut() { const o = JSON.parse(JSON.stringify(S)); delete o.conn; delete o.pushed; return o; }
 async function push() { const c = connParts(); if (!c || RO) return; try { const r = await fetch(c.url, { method: "POST", body: JSON.stringify({ k: c.k, a: "save", state: stateOut() }) }).then(function (x) { return x.json(); }); if (r && r.ok) { S.pushed = String(Date.now()); save(); } } catch (e) {} }
 async function pull() {
-  const c = connParts(); if (!c) return;
+  const c = connParts(); if (!c) return false;
   try { const r = await fetch(c.url + "?a=data&k=" + encodeURIComponent(c.k)).then(function (x) { return x.json(); });
     if (r && r.ok && r.state && (RO || (r.state.at || 0) > (S.at || 0))) { const keep = { conn: S.conn, pushed: S.pushed }; S = Object.assign({}, DEF, r.state, keep); save(); _wk = {}; render(); }
-    else if (r && r.ok && (S.at || 0) > ((r.state || {}).at || 0)) push(); } catch (e) {}
+    else if (r && r.ok && (S.at || 0) > ((r.state || {}).at || 0)) push();
+    return !!(r && r.ok && (!RO || r.state)); } catch (e) { return false; }
 }
 function saveConn() { S.conn = normConn($("conn").value); save(); keepConn(); toast(connParts() ? "Conectado · sincronizando" : "Código no válido"); pull().then(renderAj); }
 function keepConn() { if (!S.conn) return; try { const u = new URL(location.href); if (u.searchParams.get("c") !== S.conn) { u.searchParams.set("c", S.conn); history.replaceState(null, "", u.toString()); } } catch (e) {} }
+// Modo solo ver (3 dic): mientras llegan los datos de Julián (3-4 s) se veía la semana 0 vacía, con la prueba de
+// pierna, y parecía que sus pruebas no estaban hechas. Ahora se tapa hasta que llegan, y si no llegan lo dice.
+function roCover(msg, retry) {
+  let d = $("rocover");
+  if (!msg) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement("div"); d.id = "rocover"; d.style.cssText = "position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center"; document.body.appendChild(d); }
+  d.innerHTML = '<div style="font-weight:800;font-size:16px">' + msg + "</div>" + (retry ? '<button class="btn" style="max-width:260px" onclick="roLoad()">Intentar otra vez</button>' : '<div class="sm" style="color:var(--mu2)">Solo ver · nada se guarda en su hoja</div>');
+}
+function roLoad() {
+  if (!connParts()) { roCover("Este link no trae la conexión a la hoja de Julián."); return; }
+  roCover("Cargando los datos de Julián…");
+  pull().then(function (ok) { roCover(ok ? "" : "No pude leer la hoja de Julián. Revisa el internet.", !ok); });
+}
 
 function show(t) { tab = t; ["hoy", "plan", "prog", "tec", "aj"].forEach(function (x) { $("p-" + x).classList.toggle("on", x === t); $("n-" + x).classList.toggle("on", x === t); }); render(); }
 function render() { ({ hoy: renderHoy, plan: renderPlan, prog: renderProg, tec: renderTec, aj: renderAj })[tab](); hdr(); }
@@ -541,7 +565,7 @@ function hdr() { const wi = posOf(todayS()); $("hr").innerHTML = !S.start ? "Sem
   if (RO) { S.guide = true; const b = document.createElement("div"); b.textContent = "Solo ver · nada se guarda en la hoja de Julián"; b.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:50;background:#B45309;color:#fff;font:700 12px Manrope,sans-serif;text-align:center;padding:4px"; document.body.appendChild(b); }
   setTimeout(function () { $("splash").classList.add("out"); }, 1200);
   if (!S.guide && !S.start) setTimeout(function () { openModal("Bienvenido a Julsy 💙", '<ol><li><b>Semana 0:</b> dos pruebas (pierna y torso) para saber tus marcas reales de 5 repeticiones.</li><li><b>Después:</b> 16 semanas, 4 sesiones de fuerza por semana con un final metabólico. La app te dice el peso de cada ejercicio principal.</li><li><b>En los demás ejercicios</b> anota los kilos y marca ✓ si completaste todo: la app te avisa cuándo subir.</li><li><b>Tenis y MMA</b> se anotan aparte, en "Tu día".</li><li><b>Come para subir:</b> ' + KCAL.toLocaleString("es-CO") + " kcal y " + PROT + ' g de proteína al día. Meta: 75 kg.</li></ol><button class="btn" style="margin-top:12px" onclick="S.guide=true;save();closeModal()">Empezar 💙</button>'); }, 1400);
-  pull();
+  if (RO && !S.at) roLoad(); else pull().then(function (ok) { if (RO && !ok) toast("No pude actualizar los datos de Julián"); });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { if (viewDate !== todayS() && tab === "hoy") viewDate = todayS(); _wk = {}; render(); pull(); } });
 })();
