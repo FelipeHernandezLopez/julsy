@@ -161,7 +161,7 @@ const WEEKS = 16;
 const DF = ["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
 const MN = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 const PHASES = [["Base", "Técnica y volumen: 8 repeticiones"], ["Volumen", "Más series para crecer"], ["Fuerza", "Más peso, menos repeticiones"], ["Pico", "Lo más fuerte para la última prueba"]];
-const PROT = 140, KCAL = 2900, GOAL_KG = 75, START_KG = 69;
+const PROT = 140, KCAL = 3200, GOAL_KG = 75, START_KG = 69;
 const SELF = { squat: 90, bench: 80, trap: 110, pull: 15, ohp: 25 };   // lo que dijo Julián; la semana 0 lo confirma
 
 // Ejercicios principales: el peso sale de su 5RM. Los demás: él anota el peso y la app sube cuando completa todo.
@@ -194,24 +194,46 @@ const EX = {
   arnold: { n: "Press Arnold", r: [8, 12], step: 2, c: ["Empieza con las palmas hacia ti.", "Gira las muñecas mientras empujas arriba.", "Baja al revés."] },
   chin: { n: "Dominadas supinas (sin lastre)", r: [6, 12], bw: 1, c: ["Palmas hacia ti, agarre al ancho de hombros.", "Sube hasta pasar la barbilla.", "Baja completo."] },
   fly: { n: "Aperturas en polea", r: [12, 15], step: 2.5, c: ["Codos un poco doblados.", "Junta las manos frente al pecho en arco.", "Abre lento."] },
-  plank: { n: "Plancha", r: [45, 60], time: 1, bw: 1, c: ["Antebrazos bajo los hombros.", "Cuerpo recto, abdomen y glúteos apretados."] }
+  plank: { n: "Plancha", r: [45, 60], time: 1, bw: 1, c: ["Antebrazos bajo los hombros.", "Cuerpo recto, abdomen y glúteos apretados."] },
+  dbrow: { n: "Remo con mancuerna", r: [8, 10], per: "brazo", step: 2, c: ["Una mano y una rodilla en el banco, espalda plana.", "Lleva la mancuerna a la cadera, codo pegado.", "Baja estirando completo."] },
+  // Final metabólico (solo técnica)
+  rope: { n: "Saltos de cuerda", c: ["Codos pegados, el giro sale de las muñecas.", "Saltos bajos, en la punta de los pies.", "Si fallas, sigue enseguida: cuenta los saltos, no las rondas."] },
+  swing: { n: "KB swing", c: ["Es una bisagra de cadera, no una sentadilla.", "Lanza la pesa con un golpe de cadera hasta la altura del pecho.", "Los brazos solo guían; espalda recta todo el tiempo."] },
+  burpee: { n: "Burpee", c: ["Manos al piso, pies atrás, pecho al suelo.", "Arriba de un empujón y salta con las manos arriba.", "Ritmo constante: mejor parejo que rápido y parar."] },
+  boxburpee: { n: "Burpee al cajón", c: ["Burpee normal.", "Al levantarte, salta al cajón con los dos pies.", "Baja caminando, no saltando."] },
+  wallball: { n: "Wall ball", c: ["Balón al pecho, sentadilla completa.", "Al subir, lanza el balón a la marca de la pared.", "Recíbelo y baja directo a la siguiente sentadilla."] },
+  thruster: { n: "Thruster con mancuernas", c: ["Mancuernas en los hombros, sentadilla completa.", "Al subir, empuja las mancuernas arriba en un solo movimiento.", "Baja las mancuernas a los hombros mientras bajas."] },
+  run: { n: "Trote en cinta o al aire libre", c: ["En la cinta: 1 % de inclinación.", "Trote del final: rápido pero sin perder la forma.", "Respira por la nariz y la boca, hombros sueltos."] }
 };
 // [ejercicio, series, repeticiones del principal ("main") o del accesorio]
+// 4 días de fuerza (A → B → D → E) + un final metabólico. Las letras coinciden con las de la hoja de Google.
 const KEYS = {
-  A: { n: "Pierna · sentadilla", leg: 1, ex: [["squat", "main"], ["rdl", 3], ["bulg", 3], ["legcurl", 3], ["calf", 4], ["hang", 3]] },
-  B: { n: "Empuje · pecho y hombro", ex: [["bench", "main"], ["ohp", "main"], ["incdb", 3], ["lat", 4], ["dips", 3], ["tri", 3]] },
-  C: { n: "Jalón · espalda y bíceps", ex: [["pull", "main"], ["row", 4], ["pulldown", 3], ["face", 3], ["curl", 3], ["hammer", 2]] },
-  D: { n: "Pierna · peso muerto", leg: 1, ex: [["trap", "main"], ["legpress", 3], ["lunge", 3], ["hipthrust", 3], ["legext", 3], ["calf", 3]] },
-  E: { n: "Torso completo · volumen", ex: [["incdb", 4], ["cablerow", 4], ["arnold", 3], ["chin", 3], ["fly", 3], ["curl", 3], ["tri", 3], ["plank", 2]] }
+  A: { n: "Pierna · sentadilla", leg: 1, ex: [["squat", "main"], ["bulg", 3], ["legcurl", 3], ["calf", 4], ["hang", 3]] },
+  B: { n: "Torso pesado · banca y dominada", ex: [["bench", "main"], ["pull", "main"], ["dips", 3], ["dbrow", 3]] },
+  D: { n: "Pierna · peso muerto", leg: 1, ex: [["trap", "main"], ["hipthrust", 3], ["rdl", 3], ["calf", 3], ["plank", 2]] },
+  E: { n: "Torso volumen · hombro y espalda", ex: [["ohp", "main"], ["row", 4], ["pulldown", 3], ["lat", 3], ["curl", 3], ["tri", 3]] }
 };
+const ORDER = ["A", "B", "D", "E"];
+// Final metabólico: dos versiones por sesión que se turnan semana a semana
+const FIN = {
+  A: [{ t: "EMOM 12 min", how: "Al empezar cada minuto haces su parte y descansas lo que sobre. 4 vueltas:", it: ["Minuto 1 · 60 saltos de cuerda", "Minuto 2 · 12 KB swings (24 kg)", "Minuto 3 · 10 burpees"], res: "minutos completos, de 12" },
+      { t: "Por tiempo · 4 rondas", how: "Lo más rápido que puedas:", it: ["400 m de trote", "15 sentadillas goblet (24 kg)"], res: "tiempo total" }],
+  B: [{ t: "AMRAP 10 min", how: "Todas las rondas que puedas en 10 minutos:", it: ["10 flexiones", "8 dominadas", "12 wall balls (9 kg)"], res: "rondas + repeticiones" },
+      { t: "EMOM 10 min", how: "Alternando minuto a minuto:", it: ["Impares · 8 fondos + 6 dominadas", "Pares · 80 saltos de cuerda"], res: "minutos completos, de 10" }],
+  D: [{ t: "Por tiempo · 5 rondas", how: "Lo más rápido que puedas:", it: ["300 m de trote", "10 thrusters con mancuernas (2 × 12,5 kg)"], res: "tiempo total" },
+      { t: "AMRAP 12 min", how: "Todas las rondas que puedas en 12 minutos:", it: ["50 saltos de cuerda", "12 KB swings (24 kg)", "8 burpees"], res: "rondas + repeticiones" }],
+  E: [{ t: "EMOM 10 min", how: "Alternando minuto a minuto:", it: ["Impares · 80 saltos de cuerda", "Pares · 8 burpees al cajón"], res: "minutos completos, de 10" },
+      { t: "Intervalos de carrera", how: "6 veces seguidas:", it: ["1 min de trote rápido (cinta a 13–14 km/h o afuera)", "1 min caminando"], res: "velocidad o ritmo que usaste" }]
+};
+function finOf(k, wi) { return FIN[k] ? FIN[k][wi.w % 2] : null; }
 const LEGK = { A: 1, D: 1, T1: 1 };
 const TESTS = {
   T1: { n: "Prueba de pierna", fields: [["squat", "Sentadilla · 5 repeticiones", "kg"], ["trap", "Peso muerto · 5 repeticiones", "kg"], ["kg", "Peso corporal en ayunas", "kg"]] },
   T2: { n: "Prueba de torso", fields: [["bench", "Press de banca · 5 repeticiones", "kg"], ["pull", "Dominada · 5 repeticiones con lastre", "kg de lastre"], ["ohp", "Press de hombro con mancuernas · 5 repeticiones", "kg por mano"]] }
 };
 const TEST_WEEKS = [3, 7, 11, 15];
-const TINFO = ["Calienta bien: 5 min de bici o remo y luego series de aproximación (barra sola × 10, 50 % × 5, 70 % × 3, 85 % × 1).", "Empieza con la marca que tú crees que tienes. Si salen las 5 limpias, sube 5 kg (2,5 kg en torso) y vuelve a intentar después de 3-4 min.", "La marca es la última serie de 5 repeticiones completas y con buena técnica. Nada de rebotes ni medias repeticiones.", "Con alguien que te cuide en la banca y la sentadilla, o en el rack con los seguros puestos."];
-const WARM = ["5 min de bici, remo o elíptica suave", "Movilidad: 10 círculos de cadera y de hombros", "10 sentadillas con peso corporal y 10 flexiones", "Series de aproximación del primer ejercicio: barra sola × 10, 50 % × 5, 70 % × 3"];
+const TINFO = ["Calienta bien: 5 min de cuerda o trote suave y luego series de aproximación (barra sola × 10, 50 % × 5, 70 % × 3, 85 % × 1).", "Empieza con la marca que tú crees que tienes. Si salen las 5 limpias, sube 5 kg (2,5 kg en torso) y vuelve a intentar después de 3-4 min.", "La marca es la última serie de 5 repeticiones completas y con buena técnica. Nada de rebotes ni medias repeticiones.", "Con alguien que te cuide en la banca y la sentadilla, o en el rack con los seguros puestos."];
+const WARM = ["3 min de cuerda o trote suave", "Movilidad: 10 círculos de cadera y de hombros", "10 sentadillas con peso corporal y 10 flexiones", "Series de aproximación del primer ejercicio: barra sola × 10, 50 % × 5, 70 % × 3"];
 const COOL = ["Estira la parte de adelante de la cadera: 30 s por lado", "Pecho en el marco de una puerta: 30 s por lado", "Espalda colgado de la barra: 30 s", "Respira 1 min acostado con las piernas en alto"];
 
 // Esquema de los principales por semana del bloque (s × r al % del 5RM)
@@ -286,7 +308,7 @@ function accSuggest(ex, ds) {
 //  SEMANA FLEXIBLE · 5 sesiones el día que pueda. No pierna dos días seguidos, salvo que no alcancen los días.
 // ═══════════════════════════════════════════
 let _wk = {};
-function keysOf(wi) { return wi.test ? ["T1", "T2", "E"] : ["A", "B", "C", "D", "E"]; }
+function keysOf(wi) { return wi.test ? ["T1", "T2", "E"] : ORDER.slice(); }
 function weekPlan(w) {
   if (_wk[w]) return _wk[w];
   const wi = weekInfo(w), ws = addD(S.start, w * 7), t = todayS(), keys = keysOf(wi), done = {}, days = [];
@@ -334,14 +356,14 @@ function renderHoy() {
   h += '<div class="zone">' + (isT ? "TU ENTRENO DE HOY" : "TU ENTRENO DE ESTE DÍA") + "</div>";
   const head = function (f, t, sub, btn) { return '<div class="wb"><div class="wbh"><div><div class="f">' + f + "</div><h1>" + esc(t) + "</h1>" + (sub ? "<p>" + esc(sub) + "</p>" : "") + "</div>" + (btn && canPick ? '<button class="chg" onclick="pickModal(\'' + ds + '\')">' + btn + "</button>" : "") + '</div><div class="wbb">'; };
   if (info.end) h += head("16 semanas", "¡Terminaste!", "Mira en Progreso cuánto subiste.") + "</div></div>";
-  else if (info.rest) h += head(info.wk0 ? "Semana 0 · pruebas" : "Semana " + (info.wi.w + 1) + " · " + PHASES[info.wi.ph - 1][0], info.waiting ? "Pruebas listas" : "Descanso", "", info.wk0 ? "" : "↔ Entrenar hoy") + '<p class="sm" style="color:var(--mu2)">' + esc(info.waiting ? "Tu plan empieza el lunes " + fdate(S.start) + "." : info.why || (info.wp && info.wp.real.length >= info.wp.keys.length ? "Ya hiciste tus sesiones de la semana. Tenis o jiu-jitsu si quieres." : "Hoy descansas. Si sí puedes entrenar, toca \"Entrenar hoy\".")) + "</p></div></div>";
+  else if (info.rest) h += head(info.wk0 ? "Semana 0 · pruebas" : "Semana " + (info.wi.w + 1) + " · " + PHASES[info.wi.ph - 1][0], info.waiting ? "Pruebas listas" : "Descanso", "", info.wk0 ? "" : "↔ Entrenar hoy") + '<p class="sm" style="color:var(--mu2)">' + esc(info.waiting ? "Tu plan empieza el lunes " + fdate(S.start) + "." : info.why || (info.wp && info.wp.real.length >= info.wp.keys.length ? "Ya hiciste tus 4 sesiones de la semana. Tenis o MMA si quieres." : "Hoy descansas. Si sí puedes entrenar, toca \"Entrenar hoy\".")) + "</p></div></div>";
   else h += sessionHTML(info, ds, head);
   // TU DÍA
   const g = Math.round(protOf(ds)), ex = S.extra[ds];
   h += '<div class="zone">TU DÍA</div><div class="tiles">';
   h += '<button class="tile" onclick="weekModal(\'' + ds + '\')"><small>' + (info.wk0 ? "Pruebas" : "Esta semana") + "</small><b>" + (info.wk0 ? testsDone(0).length + " de 2" : info.wp ? info.wp.real.length + " de " + info.wp.keys.length : "—") + "</b></button>";
   h += '<button class="tile" onclick="protModal(\'' + ds + '\')"><small>Proteína</small><b>' + g + " / " + PROT + " g" + (g >= PROT ? " ✓" : "") + "</b></button>";
-  h += '<button class="tile" onclick="extraModal(\'' + ds + '\')"><small>Tenis / jiu-jitsu</small><b>' + (ex ? "✓ " + (ex === "tenis" ? "Tenis" : "Jiu-jitsu") : "Anotar") + "</b></button>";
+  h += '<button class="tile" onclick="extraModal(\'' + ds + '\')"><small>Tenis / MMA</small><b>' + (ex ? "✓ " + (ex === "tenis" ? "Tenis" : "MMA") : "Anotar") + "</b></button>";
   h += '<button class="tile" onclick="kcalModal()"><small>Comida del día</small><b>' + KCAL.toLocaleString("es-CO") + " kcal</b></button></div>";
   $("p-hoy").innerHTML = h; hdr();
 }
@@ -376,7 +398,17 @@ function sessionHTML(info, ds, head) {
     h += '<div class="ex"><div class="top" onclick="tech(\'' + ex + '\')"><div><div class="n">' + (i + 1) + ". " + esc(E.n) + (E.main ? '<span class="main">PRINCIPAL</span>' : "") + '</div><div class="s">' + esc(s) + "</div>" + (ld ? '<div class="ld">' + esc(ld) + "</div>" : "") + '</div><div class="q">ⓘ</div></div>' +
       '<div class="ok3">' + inp + '<button class="' + (lg.v === "y" ? "y" : "") + '" onclick="mark(\'' + ds + "','" + ex + "','y')\">✓ Completé</button><button class=\"" + (lg.v === "n" ? "n" : "") + '" onclick="mark(\'' + ds + "','" + ex + "','n')\">✗ No</button></div></div>";
   });
-  h += stp(3, "Estiramiento", "5 min") + lst(COOL, "Ver los estiramientos");
+  const F = finOf(k, wi);
+  let sn = 3;
+  if (F) {
+    const fl = (S.logs[ds] || {}).fin || {}, prev = lastFin(k, wi, ds), opt = wi.test || S.extra[ds];
+    h += stp(sn++, "Final · " + F.t, opt ? "opcional hoy" : "10-12 min");
+    h += '<div class="ex"><div class="s" style="margin-bottom:6px">' + esc(F.how) + "</div>" + F.it.map(function (x) { return '<div class="li" style="padding:6px 0">' + esc(x) + "</div>"; }).join("") +
+      (opt ? '<p class="sm mu" style="margin:6px 0 0">' + (wi.test ? "Semana de prueba: hazlo solo si te sientes fresco." : "Hoy tienes tenis o MMA: el final es opcional.") + "</p>" : "") +
+      (prev ? '<p class="sm" style="margin:6px 0 0;color:var(--bl2)"><b>A batir:</b> ' + esc(prev.r) + " (" + fdate(prev.d) + ")</p>" : "") +
+      '<div class="ok3"><input style="flex:1.6" placeholder="' + esc(F.res) + '" value="' + esc(fl.r || "") + '" onchange="setFin(\'' + ds + '\',this.value)"><button class="' + (fl.v === "y" ? "y" : "") + '" onclick="mark(\'' + ds + "','fin','y')\">✓ Hecho</button></div></div>";
+  }
+  h += stp(sn, "Estiramiento", "5 min") + lst(COOL, "Ver los estiramientos");
   h += '<div style="height:6px"></div>' + (done ? '<button class="btn done" onclick="undoDone(\'' + ds + '\')">✓ Sesión hecha · toca para deshacer</button>' : '<button class="btn" onclick="setDone(\'' + ds + "','" + k + '\')">Terminé la sesión 💙</button>');
   return h + "</div></div>";
 }
@@ -389,6 +421,12 @@ function saveTest(key, r, ds) {
   if (o.vals.kg && key === "T1") addBody(ds, o.vals.kg);
   if (r === 0 && testsDone(0).length === 2 && !S.start) { S.start = startAfter(addD(ds, 1)); toast("¡Listo! Tu plan empieza el lunes " + fdate(S.start)); } else toast("Prueba guardada 💙");
   touch(); renderHoy();
+}
+function setFin(ds, v) { S.logs[ds] = S.logs[ds] || {}; S.logs[ds].fin = Object.assign({}, S.logs[ds].fin, { r: String(v || "").trim() }); touch(); }
+// el último resultado de este mismo final (misma sesión, misma versión), antes de este día
+function lastFin(k, wi, ds) {
+  const ds2 = Object.keys(S.logs).filter(function (d) { const p = posOf(d); return d < ds && S.done[d] === k && p && p.w % 2 === wi.w % 2 && S.logs[d].fin && S.logs[d].fin.r; }).sort().pop();
+  return ds2 ? { d: ds2, r: S.logs[ds2].fin.r } : null;
 }
 function setKg(ds, ex, v) { S.logs[ds] = S.logs[ds] || {}; S.logs[ds][ex] = Object.assign({}, S.logs[ds][ex], { kg: num(v) }); touch(); }
 function mark(ds, ex, v) { S.logs[ds] = S.logs[ds] || {}; const o = S.logs[ds][ex] || {}; S.logs[ds][ex] = Object.assign({}, o, { v: o.v === v ? "" : v }); touch(); keepScroll(renderHoy); }
@@ -403,11 +441,11 @@ function setPick(ds, k) { S.dayPick[ds] = k; closeModal(); touch(); renderHoy();
 function weekModal(ds) {
   const info = dayInfo(ds); let keys, real;
   if (info.wk0 || !info.wp) { keys = ["T1", "T2"]; real = testsDone(0); } else { keys = info.wp.keys; real = info.wp.real; }
-  openModal(info.wk0 ? "Pruebas de inicio" : "Esta semana", '<p class="sm mu" style="margin-bottom:8px">' + (info.wk0 ? "Una prueba por día, con al menos un día entre las dos." : "Tus sesiones el día que puedas. El tenis y el jiu-jitsu van aparte.") + '</p><div class="keys">' + keys.map(function (k) { const y = real.indexOf(k) >= 0; return '<span class="key' + (y ? " y" : "") + '">' + (y ? "✓ " : "") + (TESTS[k] ? TESTS[k].n : KEYS[k].n) + "</span>"; }).join("") + '</div><button class="btn" style="margin-top:16px" onclick="closeModal();show(\'plan\')">Ver el plan completo</button>');
+  openModal(info.wk0 ? "Pruebas de inicio" : "Esta semana", '<p class="sm mu" style="margin-bottom:8px">' + (info.wk0 ? "Una prueba por día, con al menos un día entre las dos." : "4 sesiones de lunes a domingo, el día que puedas. La app te recomienda el orden. El tenis y el MMA van aparte.") + '</p><div class="keys">' + keys.map(function (k) { const y = real.indexOf(k) >= 0; return '<span class="key' + (y ? " y" : "") + '">' + (y ? "✓ " : "") + (TESTS[k] ? TESTS[k].n : KEYS[k].n) + "</span>"; }).join("") + '</div><button class="btn" style="margin-top:16px" onclick="closeModal();show(\'plan\')">Ver el plan completo</button>');
 }
 function extraModal(ds) {
   const ex = S.extra[ds];
-  openModal("Cardio de hoy", '<p class="sm mu" style="margin-bottom:10px">Tenis o jiu-jitsu cuentan como tu cardio. Una vez cada uno por semana es perfecto. Si es pesado, no hagas pierna al día siguiente.</p>' + [["tenis", "🎾 Tenis"], ["jiujitsu", "🥋 Jiu-jitsu"]].map(function (o) { return '<button class="btn2" style="width:100%;margin-bottom:8px;text-align:left' + (ex === o[0] ? ";border-color:var(--ok);color:var(--ok)" : "") + '" onclick="setExtra(\'' + ds + "','" + o[0] + '\')">' + (ex === o[0] ? "✓ " : "") + o[1] + "</button>"; }).join("") + (ex ? '<button class="btn2" style="width:100%" onclick="setExtra(\'' + ds + "','')\">Quitar</button>" : ""));
+  openModal("Tenis o MMA", '<p class="sm mu" style="margin-bottom:10px">Cuando salgan, anótalos aquí. Si ese día también vas al gym, el final metabólico queda opcional. Si el MMA fue pesado, mejor no hagas pierna al día siguiente.</p>' + [["tenis", "🎾 Tenis"], ["jiujitsu", "🥊 MMA / jiu-jitsu"]].map(function (o) { return '<button class="btn2" style="width:100%;margin-bottom:8px;text-align:left' + (ex === o[0] ? ";border-color:var(--ok);color:var(--ok)" : "") + '" onclick="setExtra(\'' + ds + "','" + o[0] + '\')">' + (ex === o[0] ? "✓ " : "") + o[1] + "</button>"; }).join("") + (ex ? '<button class="btn2" style="width:100%" onclick="setExtra(\'' + ds + "','')\">Quitar</button>" : ""));
 }
 function setExtra(ds, v) { if (v) S.extra[ds] = v; else delete S.extra[ds]; touch(); closeModal(); keepScroll(renderHoy); }
 function kcalModal() { openModal("Comida para subir", '<p style="color:var(--mu2)">Para subir de 69 a 75 kg con músculo: unas <b>' + KCAL.toLocaleString("es-CO") + " kcal</b> y <b>" + PROT + ' g de proteína</b> al día. Meta: <b>+0,25 a 0,5 kg por semana</b>.</p><ul><li>4-5 comidas al día. No llegues con hambre a la siguiente.</li><li>Carbohidrato en cada comida: arroz, papa, arepa, plátano, avena, pan.</li><li>Fáciles para subir calorías: leche entera, maní o mantequilla de maní, banano, aguacate.</li><li>De viaje: lleva un scoop de proteína, frutos secos y yogur.</li><li>Pésate 1 vez por semana en ayunas (en Progreso). Si en 2 semanas no subes, agrega una arepa con queso y un vaso de leche al día.</li></ul>'); }
@@ -425,8 +463,8 @@ function tech(ex) { const E = EX[ex]; openModal(E.n, "<ol>" + E.c.map(function (
 
 // PLAN
 function renderPlan() {
-  let h = '<div class="card"><b>Tu plan</b><p class="sm mu" style="margin-top:4px">Semana 0: 2 pruebas. Luego 16 semanas con 5 sesiones el día que puedas, más tenis y jiu-jitsu. En las semanas 4, 8, 12 y 16 repites las pruebas y la app ajusta tus pesos.</p></div>';
-  h += '<details class="list" style="background:var(--c1)"' + (S.start ? "" : " open") + '><summary>Cómo es cada sesión <span>▾</span></summary>' + ["A", "B", "C", "D", "E"].map(function (k) { return '<div style="padding:10px 0 2px;font-weight:800;color:var(--bl2)">' + KEYS[k].n + "</div>" + KEYS[k].ex.map(function (e) { const E = EX[e[0]]; return '<div class="li" onclick="tech(\'' + e[0] + '\')" style="cursor:pointer"><span>' + esc(E.n) + ' <span class="mu">ⓘ</span></span><b>' + (E.main ? "principal" : e[1] + " × " + E.r[0] + "-" + E.r[1]) + "</b></div>"; }).join(""); }).join("") + '<p class="sm mu" style="padding:10px 0">Principales por fase: Base 4×8→4×6 · Volumen 5×6→5×4 · Fuerza 5×5→5×3 · Pico 4×5→3×2, al % de tus 5 repeticiones máximas.</p></details>';
+  let h = '<div class="card"><b>Tu plan</b><p class="sm mu" style="margin-top:4px">16 semanas de lunes a domingo: 4 días de fuerza, cada uno con un final metabólico de 10-12 min (AMRAP, EMOM o por tiempo). Tenis y MMA cuando salgan. En las semanas 4, 8, 12 y 16 repites las pruebas y la app ajusta tus pesos.</p></div>';
+  h += '<details class="list" style="background:var(--c1)"' + (S.start ? "" : " open") + '><summary>Cómo es cada sesión <span>▾</span></summary>' + ORDER.map(function (k) { return '<div style="padding:10px 0 2px;font-weight:800;color:var(--bl2)">' + KEYS[k].n + "</div>" + KEYS[k].ex.map(function (e) { const E = EX[e[0]]; return '<div class="li" onclick="tech(\'' + e[0] + '\')" style="cursor:pointer"><span>' + esc(E.n) + ' <span class="mu">ⓘ</span></span><b>' + (E.main ? "principal" : e[1] + " × " + E.r[0] + "-" + E.r[1]) + "</b></div>"; }).join("") + '<div class="li"><span>Final</span><b>' + FIN[k].map(function (f) { return esc(f.t); }).join(" / ") + "</b></div>"; }).join("") + '<p class="sm mu" style="padding:10px 0">Principales por fase: Base 4×8→4×6 · Volumen 5×6→5×4 · Fuerza 5×5→5×3 · Pico 4×5→3×2, al % de tus 5 repeticiones máximas.</p></details>';
   if (!S.start) return ($("p-plan").innerHTML = h + '<div class="card sm mu">Cuando hagas las 2 pruebas, aquí aparecen tus 16 semanas con fechas.</div>');
   for (let w = 0; w < WEEKS; w++) {
     const wi = weekInfo(w), ws = addD(S.start, w * 7), wp = weekPlan(w), cur = todayS() >= ws && todayS() < addD(ws, 7);
@@ -466,7 +504,7 @@ function saveBody() { const v = num($("b-kg").value); if (v == null) { toast("Es
 
 // TÉCNICA
 function renderTec() {
-  const g = [["Principales", ["squat", "bench", "trap", "pull", "ohp"]], ["Pierna", ["rdl", "bulg", "legpress", "lunge", "hipthrust", "legcurl", "legext", "calf"]], ["Pecho y hombro", ["incdb", "arnold", "lat", "dips", "fly", "tri"]], ["Espalda y brazos", ["row", "pulldown", "cablerow", "chin", "face", "curl", "hammer"]], ["Abdomen", ["hang", "plank"]]];
+  const g = [["Principales", ["squat", "bench", "trap", "pull", "ohp"]], ["Pierna", ["rdl", "bulg", "legpress", "lunge", "hipthrust", "legcurl", "legext", "calf"]], ["Pecho y hombro", ["incdb", "arnold", "lat", "dips", "fly", "tri"]], ["Espalda y brazos", ["row", "pulldown", "cablerow", "chin", "face", "curl", "hammer"]], ["Abdomen", ["hang", "plank"]], ["Final metabólico", ["rope", "run", "swing", "burpee", "boxburpee", "wallball", "thruster"]]];
   $("p-tec").innerHTML = g.map(function (x) { return '<div class="sec">' + x[0] + "</div>" + x[1].map(function (e) { return '<div class="tq" onclick="tech(\'' + e + '\')">' + esc(EX[e].n) + '<span class="mu">›</span></div>'; }).join(""); }).join("");
 }
 // AJUSTES
@@ -499,7 +537,7 @@ function hdr() { const wi = posOf(todayS()); $("hr").innerHTML = !S.start ? "Sem
   try { const c = new URL(location.href).searchParams.get("c"); if (c && !S.conn) { S.conn = normConn(c); save(); } } catch (e) {}
   keepConn(); render();
   setTimeout(function () { $("splash").classList.add("out"); }, 1200);
-  if (!S.guide && !S.start) setTimeout(function () { openModal("Bienvenido a Julsy 💙", '<ol><li><b>Semana 0:</b> dos pruebas (pierna y torso) para saber tus marcas reales de 5 repeticiones.</li><li><b>Después:</b> 16 semanas, 5 sesiones de 75-90 min el día que puedas. La app te dice el peso de cada ejercicio principal.</li><li><b>En los demás ejercicios</b> anota los kilos y marca ✓ si completaste todo: la app te avisa cuándo subir.</li><li><b>Tenis y jiu-jitsu</b> se anotan aparte, en "Tu día".</li><li><b>Come para subir:</b> ' + KCAL.toLocaleString("es-CO") + " kcal y " + PROT + ' g de proteína al día. Meta: 75 kg.</li></ol><button class="btn" style="margin-top:12px" onclick="S.guide=true;save();closeModal()">Empezar 💙</button>'); }, 1400);
+  if (!S.guide && !S.start) setTimeout(function () { openModal("Bienvenido a Julsy 💙", '<ol><li><b>Semana 0:</b> dos pruebas (pierna y torso) para saber tus marcas reales de 5 repeticiones.</li><li><b>Después:</b> 16 semanas, 4 sesiones de fuerza por semana con un final metabólico. La app te dice el peso de cada ejercicio principal.</li><li><b>En los demás ejercicios</b> anota los kilos y marca ✓ si completaste todo: la app te avisa cuándo subir.</li><li><b>Tenis y MMA</b> se anotan aparte, en "Tu día".</li><li><b>Come para subir:</b> ' + KCAL.toLocaleString("es-CO") + " kcal y " + PROT + ' g de proteína al día. Meta: 75 kg.</li></ol><button class="btn" style="margin-top:12px" onclick="S.guide=true;save();closeModal()">Empezar 💙</button>'); }, 1400);
   pull();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { if (viewDate !== todayS() && tab === "hoy") viewDate = todayS(); _wk = {}; render(); pull(); } });
